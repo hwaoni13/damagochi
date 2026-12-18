@@ -3,494 +3,476 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>코지 펫츠 3D 스튜디오</title>
+  <title>아스테르의 잔향 — 마법 서재 방탈출</title>
   <style>
     :root {
-      --bg: #0c0e14;
-      --card: #151923;
-      --surface: #1e2433;
-      --border: rgba(255,255,255,0.09);
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #f472b6;
-      --radius: 22px;
-      --shadow: 0 22px 50px rgba(0,0,0,0.48);
+      --bg: #0b0908;
+      --panel: rgba(20, 15, 13, 0.94);
+      --surface: rgba(36, 27, 22, 0.92);
+      --gold: #d4a657;
+      --gold-hi: #f3cf87;
+      --border: rgba(212, 166, 87, 0.28);
+      --text: #f3ead8;
+      --muted: #b7a48a;
+      --ok: #5cd6a0;
+      --bad: #e86b6b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-      min-height: 100vh; background: radial-gradient(circle at top, #1f192d, var(--bg) 65%);
-      color: var(--text); display: flex; flex-direction: column; align-items: center;
-      padding: 18px 14px 48px;
+      font-family: "Georgia", "Noto Serif KR", -apple-system, BlinkMacSystemFont, "Pretendard", serif;
+      background: var(--bg); color: var(--text); min-height: 100vh;
+      display: flex; flex-direction: column; overflow-x: hidden;
     }
-    .app { width: 100%; max-width: 600px; }
-    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-    .brand { font-weight: 900; font-size: 1.15rem; }
+    button, input { font-family: inherit; color: inherit; }
 
-    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
-    .tab {
-      font-family: inherit; font-weight: 800; font-size: 0.82rem; color: var(--muted);
-      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 10px 6px; cursor: pointer; transition: all 0.15s;
+    /* Top HUD */
+    header {
+      position: sticky; top: 0; z-index: 50;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      flex-wrap: wrap; padding: 10px 16px;
+      background: rgba(12, 9, 8, 0.9); border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(10px);
     }
-    .tab.active { background: var(--accent); color: #fff; border-color: transparent; box-shadow: 0 6px 18px rgba(244,114,182,0.3); }
-
-    .panel {
-      display: none; background: var(--card); border: 1px solid var(--border);
-      border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow);
+    .brand { display: flex; flex-direction: column; }
+    .brand strong { font-size: 1rem; color: var(--gold-hi); letter-spacing: 0.03em; }
+    .brand span { font-size: 0.72rem; color: var(--muted); }
+    .hud { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pill {
+      padding: 5px 11px; border-radius: 999px; font-size: 0.78rem;
+      background: var(--surface); border: 1px solid var(--border); color: var(--gold-hi);
     }
-    .panel.active { display: block; }
-
-    .stage {
-      position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 18px;
-      overflow: hidden; margin-bottom: 14px; cursor: pointer;
-      box-shadow: 0 14px 30px rgba(0,0,0,0.45); background: #0f131c; user-select: none;
-    }
-    canvas { width: 100%; height: 100%; display: block; }
-
-    .fx {
-      position: absolute; pointer-events: none; font-size: 1.4rem;
-      animation: floatUp 1s ease-out forwards; z-index: 20;
-    }
-    @keyframes floatUp {
-      0% { opacity: 1; transform: translate(-50%, 0) scale(0.75); }
-      100% { opacity: 0; transform: translate(-50%, -72px) scale(1.3); }
-    }
-
-    .msg { text-align: center; font-size: 0.9rem; font-weight: 800; color: #f9a8d4; min-height: 22px; margin-bottom: 12px; }
-    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
-    .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; }
-    .stat-top { display: flex; justify-content: space-between; font-size: 0.74rem; font-weight: 700; margin-bottom: 4px; }
-    .bar { height: 7px; background: rgba(255,255,255,0.1); border-radius: 999px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
-
-    .actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
     .btn {
-      font-family: inherit; font-weight: 700; font-size: 0.83rem; color: var(--text);
-      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
-      padding: 9px 13px; cursor: pointer;
+      padding: 7px 12px; border-radius: 10px; font-size: 0.8rem; font-weight: 700;
+      background: var(--surface); border: 1px solid var(--border); cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
     }
-    .btn:hover { border-color: var(--accent); }
-    .btn.primary { background: var(--accent); color: #fff; border-color: transparent; }
+    .btn:hover { border-color: var(--gold-hi); background: rgba(212,166,87,0.16); }
+    .btn-gold { background: linear-gradient(180deg, #e5be73, #b98632); color: #1b1207; border-color: transparent; }
+
+    /* Main Room Stage */
+    main { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 12px 14px 100px; }
+    .room-wrap {
+      position: relative; width: 100%; max-width: 1080px; aspect-ratio: 16 / 9;
+      border-radius: 18px; overflow: hidden; border: 1px solid var(--border);
+      background: radial-gradient(circle at 50% 42%, #2c1e15 0%, #150e0b 65%, #090605 100%);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .room-bg {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      position: absolute; inset: 0;
+    }
+    .candle-glow {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 50% 60%, rgba(255,190,95,0.16), transparent 55%),
+                  radial-gradient(circle at 18% 55%, rgba(255,130,50,0.18), transparent 40%),
+                  inset 0 0 120px rgba(0,0,0,0.68);
+      animation: flicker 3.2s infinite ease-in-out;
+    }
+    @keyframes flicker { 0%,100%{opacity:.95} 50%{opacity:.78} 72%{opacity:1} }
+    #dustCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+    /* Interactive Hotspots */
+    .hotspot {
+      position: absolute; transform: translate(-50%, -50%);
+      padding: 8px 13px; border-radius: 999px; cursor: pointer;
+      background: rgba(18, 13, 10, 0.72); border: 1px solid rgba(243, 207, 135, 0.55);
+      color: var(--gold-hi); font-size: 0.78rem; font-weight: 700;
+      backdrop-filter: blur(6px); white-space: nowrap;
+      box-shadow: 0 0 18px rgba(243,207,135,0.28);
+      transition: transform 0.15s, background 0.15s;
+    }
+    .hotspot:hover { transform: translate(-50%, -50%) scale(1.08); background: rgba(212,166,87,0.28); }
+    .hotspot.solved { border-color: var(--ok); color: var(--ok); box-shadow: 0 0 12px rgba(92,214,160,0.3); }
+
+    /* Inventory Bar */
+    .inv-bar {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      width: min(95vw, 760px); padding: 9px 14px; border-radius: 16px;
+      background: rgba(15, 11, 9, 0.92); border: 1px solid var(--border);
+      backdrop-filter: blur(10px); display: flex; align-items: center; gap: 8px;
+      overflow-x: auto; z-index: 45;
+    }
+    .inv-label { font-size: 0.74rem; color: var(--muted); white-space: nowrap; margin-right: 4px; }
+    .inv-item {
+      padding: 6px 11px; border-radius: 10px; font-size: 0.78rem; white-space: nowrap;
+      background: rgba(212,166,87,0.14); border: 1px solid var(--border); color: var(--gold-hi);
+      cursor: pointer;
+    }
+
+    /* Wiki Drawer */
+    .wiki-drawer {
+      position: fixed; top: 0; right: 0; width: min(94vw, 420px); height: 100vh;
+      background: #14100d; border-left: 1px solid var(--border);
+      z-index: 90; transform: translateX(100%); transition: transform 0.24s ease;
+      display: flex; flex-direction: column; box-shadow: -20px 0 50px rgba(0,0,0,0.6);
+    }
+    .wiki-drawer.open { transform: translateX(0); }
+    .wiki-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .wiki-search {
+      margin: 12px 16px 8px; padding: 9px 12px; border-radius: 10px;
+      background: #221a15; border: 1px solid var(--border); font-size: 0.88rem; outline: none;
+    }
+    .wiki-list { display: flex; gap: 6px; overflow-x: auto; padding: 4px 16px 10px; }
+    .wiki-chip {
+      white-space: nowrap; padding: 5px 10px; border-radius: 999px; font-size: 0.74rem;
+      background: #241b16; border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+    }
+    .wiki-chip.active { background: var(--gold); color: #1b1207; font-weight: 700; }
+    .wiki-body { flex: 1; overflow-y: auto; padding: 14px 16px 28px; font-size: 0.88rem; line-height: 1.72; }
+    .wiki-body h3 { color: var(--gold-hi); font-size: 1.15rem; margin-bottom: 4px; }
+    .wiki-cat { font-size: 0.74rem; color: var(--gold); margin-bottom: 10px; }
+    .wiki-link { color: #7dd3fc; text-decoration: underline; cursor: pointer; font-weight: 700; }
+    .wiki-card {
+      padding: 10px 12px; border-radius: 12px; background: #1e1713;
+      border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer;
+    }
+    .wiki-card:hover { border-color: var(--gold-hi); }
+
+    /* Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 80;
+    }
+    .modal-bg.show { display: flex; }
+    .modal {
+      width: 100%; max-width: 500px; max-height: 88vh; overflow-y: auto;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 18px;
+      padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .modal h3 { color: var(--gold-hi); font-size: 1.15rem; margin-bottom: 10px; }
+    .modal-img {
+      width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px;
+      border: 1px solid var(--border); margin-bottom: 12px;
+    }
+    .parchment {
+      background: linear-gradient(180deg, #efe2c6, #d9c39b); color: #2f2114;
+      padding: 14px 16px; border-radius: 12px; font-size: 0.9rem; line-height: 1.65;
+      margin-bottom: 12px; box-shadow: inset 0 0 18px rgba(100,68,30,0.2);
+    }
+    .dial-row { display: flex; gap: 8px; justify-content: center; margin: 14px 0; }
+    .dial {
+      width: 56px; height: 64px; text-align: center; font-size: 1.6rem; font-weight: 900;
+      background: #1b1410; border: 2px solid var(--gold); border-radius: 12px; color: var(--gold-hi);
+    }
+    .vial-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
+    .vial {
+      padding: 12px 16px; border-radius: 14px; border: 1px solid var(--border);
+      background: #231b16; cursor: pointer; font-weight: 700; font-size: 0.88rem;
+    }
+    .vial:hover { border-color: var(--gold-hi); }
+    .msg-line { min-height: 22px; font-size: 0.84rem; text-align: center; margin-top: 8px; color: var(--gold-hi); }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+    .toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      background: var(--gold); color: #1a1106; font-weight: 800; font-size: 0.84rem;
+      padding: 8px 16px; border-radius: 999px; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s; z-index: 120;
+    }
+    .toast.show { opacity: 1; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="topbar">
-      <div class="brand">🐾 코지 펫츠 3D 스튜디오</div>
-      <button class="btn" id="soundBtn" type="button">🔊 효과음 ON</button>
+  <header>
+    <div class="brand">
+      <strong>아스테르의 잔향 · 서재 방탈출</strong>
+      <span>위키에서 단서를 찾아 3개의 봉인을 풀어 탈출하세요</span>
     </div>
-
-    <div class="tabs">
-      <button class="tab active" data-tab="cat">고양이</button>
-      <button class="tab" data-tab="plant">화분</button>
-      <button class="tab" data-tab="room">작은 방</button>
-      <button class="tab" data-tab="slime">슬라임</button>
+    <div class="hud">
+      <span class="pill" id="progPill">봉인 0 / 3</span>
+      <span class="pill" id="timerPill">00:00</span>
+      <button class="btn" type="button" onclick="showHint()">💡 힌트</button>
+      <button class="btn btn-gold" type="button" onclick="toggleWiki(true)">📖 아스테르 위키</button>
     </div>
+  </header>
 
-    <section class="panel active" id="tab-cat">
-      <div class="stage" id="catStage"><canvas id="catCanvas" width="640" height="480"></canvas></div>
-      <div class="msg" id="catMsg">모모를 눌러서 쓰다듬어 봐!</div>
-      <div class="stats" id="catStats"></div>
-      <div class="actions">
-        <button class="btn primary" type="button" onclick="catAct('feed')">🐟 간식</button>
-        <button class="btn" type="button" onclick="catAct('play')">🧶 놀기</button>
-        <button class="btn" type="button" onclick="catAct('sleep')">🌙 재우기</button>
-        <button class="btn" type="button" onclick="catAct('clean')">🫧 씻기기</button>
-      </div>
-    </section>
+  <main>
+    <div class="room-wrap">
+      <img class="room-bg" src="room.png" alt="아스테르 서재" onerror="this.style.display='none'" />
+      <div class="candle-glow"></div>
+      <canvas id="dustCanvas"></canvas>
 
-    <section class="panel" id="tab-plant">
-      <div class="stage" id="plantStage"><canvas id="plantCanvas" width="640" height="480"></canvas></div>
-      <div class="msg" id="plantMsg">물과 햇빛을 챙겨 꽃을 피워봐!</div>
-      <div class="stats" id="plantStats"></div>
-      <div class="actions">
-        <button class="btn primary" type="button" onclick="plantAct('water')">💧 물 주기</button>
-        <button class="btn" type="button" onclick="plantAct('sun')">☀️ 햇빛</button>
-        <button class="btn" type="button" onclick="plantAct('fert')">🌿 영양제</button>
-        <button class="btn" type="button" onclick="plantAct('reset')">🌱 새 씨앗</button>
-      </div>
-    </section>
+      <!-- Hotspots -->
+      <button class="hotspot" style="left:53%; top:66%;" onclick="openDesk()">📜 책상 위 양피지</button>
+      <button class="hotspot" id="hsPotion" style="left:21%; top:46%;" onclick="openPotion()">🧪 물약 선반</button>
+      <button class="hotspot" id="hsChest" style="left:33%; top:76%;" onclick="openChest()">🧰 황동 상자</button>
+      <button class="hotspot" id="hsShelf" style="left:86%; top:38%;" onclick="openShelf()">📚 마법 책장</button>
+      <button class="hotspot" id="hsDoor" style="left:69%; top:48%;" onclick="openDoor()">🚪 잠긴 정문</button>
+    </div>
+  </main>
 
-    <section class="panel" id="tab-room">
-      <div class="stage" id="roomStage"><canvas id="roomCanvas" width="640" height="480"></canvas></div>
-      <div class="msg">창밖 날씨랑 스탠드 조명을 바꿔봐!</div>
-      <div class="actions">
-        <button class="btn primary" type="button" onclick="room.time='night'; chirp()">밤</button>
-        <button class="btn" type="button" onclick="room.time='sunset'; chirp()">노을</button>
-        <button class="btn" type="button" onclick="room.time='day'; chirp()">낮</button>
-        <button class="btn" type="button" onclick="room.lamp=!room.lamp; chirp()">스탠드</button>
-        <button class="btn" type="button" onclick="room.rain=!room.rain; chirp()">비 ON/OFF</button>
-      </div>
-    </section>
-
-    <section class="panel" id="tab-slime">
-      <div class="stage" id="slimeStage"><canvas id="slimeCanvas" width="640" height="480"></canvas></div>
-      <div class="msg" id="slimeMsg">슬라임을 눌러서 탱글하게 튕겨봐!</div>
-      <div class="actions">
-        <button class="btn primary" type="button" onclick="slimeAct('squish')">👆 누르기</button>
-        <button class="btn" type="button" onclick="slimeAct('flavor')">🎨 색 바꾸기</button>
-        <button class="btn" type="button" onclick="slimeAct('grow')">🍬 커지기</button>
-        <button class="btn" type="button" onclick="slimeAct('reset')">↺ 리셋</button>
-      </div>
-    </section>
+  <div class="inv-bar">
+    <span class="inv-label">보유 유물:</span>
+    <span id="invList" style="font-size:0.78rem; color:var(--muted);">아직 획득한 유물이 없어.</span>
   </div>
 
+  <!-- Wiki Drawer -->
+  <aside class="wiki-drawer" id="wikiDrawer">
+    <div class="wiki-head">
+      <strong style="color:var(--gold-hi);">📖 아스테르의 잔향 위키</strong>
+      <button class="btn" type="button" onclick="toggleWiki(false)">닫기</button>
+    </div>
+    <input class="wiki-search" id="wikiSearch" type="search" placeholder="위키 문서 검색 (예: 잔향, 연도, 서고...)" />
+    <div class="wiki-list" id="wikiCats"></div>
+    <div class="wiki-body" id="wikiBody"></div>
+  </aside>
+
+  <!-- Puzzle / Inspect Modal -->
+  <div class="modal-bg" id="modalBg">
+    <div class="modal">
+      <h3 id="mTitle"></h3>
+      <div id="mContent"></div>
+      <div class="msg-line" id="mMsg"></div>
+      <div class="modal-foot" id="mFoot"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
   <script>
-    let t = 0, soundOn = true, actx = null;
-    const cat = { hunger: 80, happy: 85, energy: 86, clean: 90, lv: 1, xp: 0, sleep: false };
-    const plant = { water: 72, sun: 74, growth: 75, blooms: 0 };
-    const room = { time: "night", lamp: true, rain: true };
-    const slime = { size: 1, flavor: 0, squash: 0, vel: 0 };
-    const FLAVORS = [
-      ["#d8b4fe", "#a855f7", "#4c1d95", "포도 우주"],
-      ["#fbcfe8", "#ec4899", "#831843", "딸기 네뷸라"],
-      ["#a5f3fc", "#06b6d4", "#164e63", "소다 오로라"],
-      ["#bbf7d0", "#10b981", "#064e3b", "멜론 갤럭시"],
-      ["#fde68a", "#f59e0b", "#78350f", "망고 스타"]
+    const WIKI = [
+      { id: "aster", cat: "세계 개요", title: "아스테르의 잔향", body: "고대 별의 마력이 잠든 대륙 아스테르를 배경으로 한 기록 세계다. 모든 마법 의식과 서고 봉인은 [[별의 잔향 의식]]의 규율을 따르며, 역사 연표의 중심에는 [[대붕괴 사건]]이 자리한다." },
+      { id: "ritual", cat: "마법·설정", title: "별의 잔향 의식", body: "아스테르 탑의 연금술사들이 봉인을 깨울 때 사용하는 3단계 조제 순서다.\n1단계: 깊은 밤의 기억을 담은 **사파이어(파란 물약)**\n2단계: 생명의 맥동을 깨우는 **에메랄드(초록 물약)**\n3단계: 잔향의 불꽃을 정착시키는 **앰버(호박색 물약)**\n이 순서를 어기면 별빛 인장은 반응하지 않는다." },
+      { id: "collapse", cat: "연표·사건", title: "대붕괴 사건", body: "아스테르력 **1427년** 붉은 월식 밤에 [[아스테르 탑]]의 상층 서고가 무너진 사건이다. 당시 [[초대 기록관]]이 마지막으로 황동 상자에 은빛 열쇠를 봉인하며 사건의 연도를 자물쇠 암호로 남겼다." },
+      { id: "archivist", cat: "인물", title: "초대 기록관", body: "이름은 **엘리안**. [[새벽의 서고]]를 창설했고, [[대붕괴 사건]] 직전 자신의 서재를 떠나며 네 자리 연도(1427)로 봉인 상자를 잠갔다." },
+      { id: "dawn", cat: "세력·조직", title: "새벽의 서고", body: "금지된 고서를 지키는 학자들의 비밀 결사다. 서고의 참된 수호 문장은 **은하 올빼미**이며, [[월광의 열쇠]]와 짝을 이뤄 진실의 룬을 깨운다." },
+      { id: "moonkey", cat: "아이템·유물", title: "월광의 열쇠", body: "달빛이 비치는 밤에만 빛나는 전설의 열쇠. [[새벽의 서고]]의 책장 숨겨진 문장에서 진짜 수호 문장인 **은하 올빼미**를 고르면 진실의 룬을 얻을 수 있다." },
+      { id: "tower", cat: "지역·국가", title: "아스테르 탑", body: "대륙 중앙에 솟은 고대 석조 탑. 현재 플레이어가 갇힌 촛불 서재는 이 탑의 3층 기록실로 알려져 있다." }
     ];
 
-    function clamp(v) { return Math.max(0, Math.min(100, Math.round(v))); }
-    function chirp(f = 540) {
-      if (!soundOn) return;
-      try {
-        if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = actx.createOscillator(), g = actx.createGain();
-        o.type = "sine"; o.frequency.setValueAtTime(f, actx.currentTime);
-        o.frequency.exponentialRampToValueAtTime(f * 1.28, actx.currentTime + 0.08);
-        g.gain.setValueAtTime(0.06, actx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.09);
-        o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.09);
-      } catch {}
-    }
-    function fx(stage, emoji, n = 4) {
-      for (let i = 0; i < n; i++) {
-        const d = document.createElement("div");
-        d.className = "fx"; d.textContent = emoji;
-        d.style.left = (32 + Math.random() * 36) + "%";
-        d.style.top = (42 + Math.random() * 20) + "%";
-        d.style.animationDelay = (i * 0.07) + "s";
-        stage.appendChild(d);
-        setTimeout(() => d.remove(), 1100);
-      }
+    const state = {
+      start: Date.now(),
+      hints: 0,
+      solved: { potion: false, chest: false, shelf: false },
+      inv: [],
+      potionOrder: [],
+      wikiCat: "전체",
+      wikiActive: null
+    };
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg; el.classList.add("show");
+      clearTimeout(toast._t);
+      toast._t = setTimeout(() => el.classList.remove("show"), 2000);
     }
 
-    document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
-      document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
-      document.querySelectorAll(".panel").forEach(x => x.classList.remove("active"));
-      b.classList.add("active");
-      document.getElementById("tab-" + b.dataset.tab).classList.add("active");
-      chirp(480);
-    }));
-    document.getElementById("soundBtn").addEventListener("click", e => {
-      soundOn = !soundOn; e.target.textContent = soundOn ? "🔊 효과음 ON" : "🔇 효과음 OFF";
-    });
-
-    function renderStats() {
-      document.getElementById("catStats").innerHTML = [
-        ["배고픔", cat.hunger, "#fb923c"], [`행복 (Lv.${cat.lv})`, cat.happy, "#f472b6"],
-        ["체력", cat.energy, "#a78bfa"], ["청결", cat.clean, "#38bdf8"]
-      ].map(([k,v,c]) => `<div class="stat"><div class="stat-top"><span>${k}</span><span>${v}%</span></div><div class="bar"><div class="bar-fill" style="width:${v}%;background:${c}"></div></div></div>`).join("");
-      document.getElementById("plantStats").innerHTML = [
-        ["수분", plant.water, "#38bdf8"], ["햇빛", plant.sun, "#fbbf24"],
-        ["성장도", plant.growth, "#34d399"], ["피운 꽃", Math.min(100, plant.blooms * 20), "#f472b6"]
-      ].map(([k,v,c],i) => `<div class="stat"><div class="stat-top"><span>${k}</span><span>${i===3?plant.blooms+"송이":v+"%"}</span></div><div class="bar"><div class="bar-fill" style="width:${v}%;background:${c}"></div></div></div>`).join("");
+    function addItem(name) {
+      if (!state.inv.includes(name)) state.inv.push(name);
+      const list = document.getElementById("invList");
+      list.innerHTML = state.inv.map(i => `<span class="inv-item">${i}</span>`).join(" ");
+      const count = Object.values(state.solved).filter(Boolean).length;
+      document.getElementById("progPill").textContent = `봉인 ${count} / 3`;
     }
 
-    function catAct(type) {
-      const st = document.getElementById("catStage");
-      if (type === "feed") { cat.sleep = false; cat.hunger = clamp(cat.hunger + 20); cat.happy = clamp(cat.happy + 6); cat.xp += 10; fx(st, "🐟"); }
-      if (type === "play") { cat.sleep = false; cat.happy = clamp(cat.happy + 18); cat.energy = clamp(cat.energy - 12); cat.xp += 14; fx(st, "🧶"); }
-      if (type === "sleep") { cat.sleep = !cat.sleep; if (cat.sleep) { cat.energy = clamp(cat.energy + 25); fx(st, "💤"); } }
-      if (type === "clean") { cat.clean = 100; cat.happy = clamp(cat.happy + 8); fx(st, "🫧"); }
-      if (cat.xp >= cat.lv * 35) { cat.xp = 0; cat.lv++; fx(st, "✨", 6); }
-      chirp(600); renderStats();
+    function openModal(title, html, footHtml = "") {
+      document.getElementById("mTitle").textContent = title;
+      document.getElementById("mContent").innerHTML = html;
+      document.getElementById("mMsg").textContent = "";
+      document.getElementById("mFoot").innerHTML =
+        `<button class="btn" type="button" onclick="toggleWiki(true)">📖 위키 보기</button>` +
+        footHtml +
+        `<button class="btn" type="button" onclick="closeModal()">닫기</button>`;
+      document.getElementById("modalBg").classList.add("show");
     }
-    document.getElementById("catStage").addEventListener("click", () => {
-      cat.happy = clamp(cat.happy + 4); fx(document.getElementById("catStage"), "💖", 3); chirp(740); renderStats();
-    });
+    function closeModal() { document.getElementById("modalBg").classList.remove("show"); }
 
-    function plantAct(type) {
-      const st = document.getElementById("plantStage"), prev = plant.growth;
-      if (type === "water") { plant.water = clamp(plant.water + 22); plant.growth = clamp(plant.growth + 12); fx(st, "💧"); }
-      if (type === "sun") { plant.sun = clamp(plant.sun + 22); plant.growth = clamp(plant.growth + 14); fx(st, "☀️"); }
-      if (type === "fert") { plant.growth = clamp(plant.growth + 22); fx(st, "✨"); }
-      if (type === "reset") plant.growth = 20;
-      if (prev < 100 && plant.growth === 100) { plant.blooms++; fx(st, "🌸", 6); }
-      chirp(640); renderStats();
-    }
-
-    function slimeAct(type) {
-      const st = document.getElementById("slimeStage");
-      if (type === "squish") { slime.squash = 1; slime.vel = 18; fx(st, "✨", 4); }
-      if (type === "flavor") { slime.flavor = (slime.flavor + 1) % FLAVORS.length; slime.vel = 12; }
-      if (type === "grow") { slime.size = Math.min(1.28, slime.size + 0.06); slime.vel = 12; }
-      if (type === "reset") { slime.size = 1; slime.flavor = 0; }
-      document.getElementById("slimeMsg").textContent = `${FLAVORS[slime.flavor][3]} · 크기 ${Math.round(slime.size * 100)}%`;
-      chirp(680);
-    }
-    document.getElementById("slimeStage").addEventListener("click", () => slimeAct("squish"));
-
-    // --- Canvas 1: Realistic Shaded Cat ---
-    const cc = document.getElementById("catCanvas").getContext("2d");
-    function drawCat() {
-      const bg = cc.createRadialGradient(320, 120, 30, 320, 260, 440);
-      if (cat.sleep) { bg.addColorStop(0, "#2f2c59"); bg.addColorStop(1, "#0d0f1f"); }
-      else { bg.addColorStop(0, "#fff4e4"); bg.addColorStop(0.55, "#e8cbb5"); bg.addColorStop(1, "#b48f78"); }
-      cc.fillStyle = bg; cc.fillRect(0, 0, 640, 480);
-
-      // Soft knit rug
-      const rug = cc.createRadialGradient(320, 370, 20, 320, 380, 230);
-      rug.addColorStop(0, cat.sleep ? "#475569" : "#f8efe6");
-      rug.addColorStop(1, cat.sleep ? "#1e293b" : "#c7b1a0");
-      cc.fillStyle = rug;
-      cc.beginPath(); cc.ellipse(320, 385, 235, 72, 0, 0, 6.283); cc.fill();
-
-      // Contact shadow
-      cc.fillStyle = "rgba(35,20,12,0.34)";
-      cc.beginPath(); cc.ellipse(320, 378, 128, 30, 0, 0, 6.283); cc.fill();
-
-      const bob = cat.sleep ? 0 : Math.sin(t * 0.06) * 4;
-      const cx = 320, cy = 265 + bob;
-
-      // Tail
-      cc.strokeStyle = "#c97a33"; cc.lineWidth = 30; cc.lineCap = "round";
-      cc.beginPath(); cc.moveTo(cx + 92, cy + 88);
-      cc.quadraticCurveTo(cx + 185, cy + 82 + Math.sin(t * 0.08) * 14, cx + 160, cy + 8);
-      cc.stroke();
-
-      // Ears
-      [-1, 1].forEach(s => {
-        const eg = cc.createLinearGradient(cx + s * 65, cy - 145, cx + s * 20, cy - 55);
-        eg.addColorStop(0, "#d88a42"); eg.addColorStop(1, "#a75f24");
-        cc.fillStyle = eg;
-        cc.beginPath(); cc.moveTo(cx + s * 98, cy - 42); cc.lineTo(cx + s * 78, cy - 142); cc.lineTo(cx + s * 24, cy - 78); cc.closePath(); cc.fill();
-        cc.fillStyle = "#f2a7b0";
-        cc.beginPath(); cc.moveTo(cx + s * 86, cy - 56); cc.lineTo(cx + s * 73, cy - 118); cc.lineTo(cx + s * 36, cy - 76); cc.closePath(); cc.fill();
-      });
-
-      // Body & Head with warm fur lighting
-      const fur = cc.createRadialGradient(cx - 38, cy - 46, 18, cx, cy + 20, 145);
-      fur.addColorStop(0, "#f9cfa0"); fur.addColorStop(0.55, "#df9148"); fur.addColorStop(1, "#8d4d1b");
-      cc.fillStyle = fur;
-      cc.beginPath(); cc.ellipse(cx, cy + 52, 118, 92, 0, 0, 6.283); cc.fill();
-      cc.beginPath(); cc.ellipse(cx, cy - 18, 108, 90, 0, 0, 6.283); cc.fill();
-
-      // Fur texture strokes
-      cc.strokeStyle = "rgba(255,235,210,0.28)"; cc.lineWidth = 2;
-      for (let i = 0; i < 42; i++) {
-        const a = (i / 42) * 6.283;
-        const fx0 = cx + Math.cos(a) * 96, fy0 = cy - 18 + Math.sin(a) * 80;
-        cc.beginPath(); cc.moveTo(fx0, fy0); cc.lineTo(fx0 + Math.cos(a) * 14, fy0 + Math.sin(a) * 10); cc.stroke();
-      }
-
-      // Chest fluff
-      const chest = cc.createRadialGradient(cx, cy + 72, 10, cx, cy + 84, 72);
-      chest.addColorStop(0, "#fff5eb"); chest.addColorStop(1, "rgba(255,245,235,0)");
-      cc.fillStyle = chest;
-      cc.beginPath(); cc.ellipse(cx, cy + 82, 72, 52, 0, 0, 6.283); cc.fill();
-
-      // Tabby forehead stripes
-      cc.strokeStyle = "rgba(110,55,15,0.45)"; cc.lineWidth = 6;
-      [-18, 0, 18].forEach(ox => {
-        cc.beginPath(); cc.moveTo(cx + ox, cy - 92); cc.lineTo(cx + ox * 0.7, cy - 62); cc.stroke();
-      });
-
-      // Eyes
-      if (cat.sleep) {
-        cc.strokeStyle = "#2b1c12"; cc.lineWidth = 5;
-        [-42, 42].forEach(ox => { cc.beginPath(); cc.arc(cx + ox, cy - 18, 18, 0.2, Math.PI - 0.2); cc.stroke(); });
-      } else {
-        [-42, 42].forEach(ox => {
-          const eg = cc.createRadialGradient(cx + ox - 5, cy - 26, 2, cx + ox, cy - 20, 20);
-          eg.addColorStop(0, "#d8f3dc"); eg.addColorStop(0.5, "#6b9080"); eg.addColorStop(1, "#1b2a26");
-          cc.fillStyle = eg; cc.beginPath(); cc.arc(cx + ox, cy - 20, 18, 0, 6.283); cc.fill();
-          cc.fillStyle = "#0b0e0d"; cc.beginPath(); cc.ellipse(cx + ox, cy - 20, 6, 12, 0, 0, 6.283); cc.fill();
-          cc.fillStyle = "rgba(255,255,255,0.9)"; cc.beginPath(); cc.arc(cx + ox - 6, cy - 26, 5, 0, 6.283); cc.fill();
-        });
-      }
-
-      // Nose & whiskers
-      cc.fillStyle = "#e07a84";
-      cc.beginPath(); cc.moveTo(cx - 10, cy + 4); cc.lineTo(cx + 10, cy + 4); cc.lineTo(cx, cy + 16); cc.closePath(); cc.fill();
-      cc.strokeStyle = "rgba(255,248,240,0.85)"; cc.lineWidth = 2;
-      [-1, 1].forEach(s => {
-        [0, 10, 20].forEach(dy => {
-          cc.beginPath(); cc.moveTo(cx + s * 46, cy + 10 + dy * 0.4);
-          cc.lineTo(cx + s * 132, cy + 2 + dy); cc.stroke();
-        });
-      });
+    // Hotspots
+    function openDesk() {
+      openModal("📜 책상 위 낡은 양피지", `
+        <div class="parchment">
+          "서재에서 나가려면 3개의 봉인을 깨야 한다.<br/><br/>
+          1. <strong>물약 선반</strong>: 위키의 <strong>[[별의 잔향 의식]]</strong> 순서대로 3병을 섞어라.<br/>
+          2. <strong>황동 상자</strong>: <strong>[[대붕괴 사건]]</strong>이 일어난 해가 곧 네 자리 암호다.<br/>
+          3. <strong>마법 책장</strong>: <strong>[[새벽의 서고]]</strong>의 참된 수호 문장을 찾아라."
+        </div>
+      `);
     }
 
-    // --- Canvas 2: Realistic Potted Cosmos ---
-    const pc = document.getElementById("plantCanvas").getContext("2d");
-    function drawPlant() {
-      const bg = pc.createLinearGradient(0, 0, 640, 480);
-      bg.addColorStop(0, "#fef3c7"); bg.addColorStop(0.6, "#bae6fd"); bg.addColorStop(1, "#60a5fa");
-      pc.fillStyle = bg; pc.fillRect(0, 0, 640, 480);
+    function openPotion() {
+      if (state.solved.potion) { openModal("🧪 물약 선반", `<p>이미 <strong>별빛 인장</strong>을 얻었어!</p>`); return; }
+      state.potionOrder = [];
+      openModal("🧪 물약 선반 — 별의 잔향 의식", `
+        <img class="modal-img" src="potion.png" alt="물약 선반" onerror="this.style.display='none'" />
+        <p style="font-size:0.86rem; color:var(--muted);">위키에서 <strong>별의 잔향 의식</strong> 순서를 찾아 차례대로 3병을 눌러봐.</p>
+        <div class="vial-row">
+          <button class="vial" type="button" onclick="pickVial('앰버')">🟠 앰버</button>
+          <button class="vial" type="button" onclick="pickVial('사파이어')">🔵 사파이어</button>
+          <button class="vial" type="button" onclick="pickVial('에메랄드')">🟢 에메랄드</button>
+        </div>
+        <div id="vialPicked" style="text-align:center; font-size:0.84rem; color:var(--gold-hi);">선택 순서: 없음</div>
+      `, `<button class="btn" type="button" onclick="state.potionOrder=[]; document.getElementById('vialPicked').textContent='선택 순서: 없음';">초기화</button>`);
+    }
 
-      // Sun bokeh
-      const sun = pc.createRadialGradient(510, 88, 12, 510, 88, 180);
-      sun.addColorStop(0, "rgba(255,252,210,0.95)"); sun.addColorStop(1, "rgba(255,252,210,0)");
-      pc.fillStyle = sun; pc.fillRect(0, 0, 640, 480);
-
-      // Wood sill
-      const wood = pc.createLinearGradient(0, 360, 0, 480);
-      wood.addColorStop(0, "#a97142"); wood.addColorStop(1, "#5c3a21");
-      pc.fillStyle = wood; pc.fillRect(0, 360, 640, 120);
-
-      // Stem & Flower
-      const sway = Math.sin(t * 0.04) * 8;
-      const h = 50 + (plant.growth / 100) * 165;
-      pc.strokeStyle = "#2d6a4f"; pc.lineWidth = 10; pc.lineCap = "round";
-      pc.beginPath(); pc.moveTo(320, 290); pc.quadraticCurveTo(320 + sway * 0.5, 290 - h * 0.5, 320 + sway, 290 - h); pc.stroke();
-
-      if (plant.growth >= 40) {
-        [-1, 1].forEach(s => {
-          pc.fillStyle = s < 0 ? "#40916c" : "#52b788";
-          pc.beginPath(); pc.ellipse(320 + s * 46 + sway * 0.4, 240, 44, 15, s * -0.45, 0, 6.283); pc.fill();
-        });
-      }
-      if (plant.growth >= 70) {
-        const fx0 = 320 + sway, fy0 = 290 - h;
-        const pCount = 8;
-        for (let i = 0; i < pCount; i++) {
-          const a = (i / pCount) * 6.283 + Math.sin(t * 0.02) * 0.04;
-          const pg = pc.createRadialGradient(fx0, fy0, 4, fx0 + Math.cos(a) * 34, fy0 + Math.sin(a) * 34, 34);
-          pg.addColorStop(0, "#be185d"); pg.addColorStop(0.55, "#f472b6"); pg.addColorStop(1, "#fbcfe8");
-          pc.fillStyle = pg;
-          pc.beginPath(); pc.ellipse(fx0 + Math.cos(a) * 36, fy0 + Math.sin(a) * 36, 30, 16, a, 0, 6.283); pc.fill();
+    function pickVial(color) {
+      state.potionOrder.push(color);
+      document.getElementById("vialPicked").textContent = "선택 순서: " + state.potionOrder.join(" → ");
+      if (state.potionOrder.length === 3) {
+        if (state.potionOrder.join(",") === "사파이어,에메랄드,앰버") {
+          state.solved.potion = true;
+          document.getElementById("hsPotion").classList.add("solved");
+          addItem("⭐ 별빛 인장");
+          document.getElementById("mMsg").textContent = "완벽해! 물약이 빛나며 [별빛 인장]이 나타났어!";
+          toast("⭐ 별빛 인장 획득!");
+        } else {
+          state.potionOrder = [];
+          document.getElementById("vialPicked").textContent = "선택 순서: 없음";
+          document.getElementById("mMsg").textContent = "순서가 틀렸어! 위키에서 '별의 잔향 의식'을 다시 확인해봐.";
         }
-        const cg = pc.createRadialGradient(fx0 - 5, fy0 - 5, 2, fx0, fy0, 20);
-        cg.addColorStop(0, "#fef08a"); cg.addColorStop(1, "#ca8a04");
-        pc.fillStyle = cg; pc.beginPath(); pc.arc(fx0, fy0, 18, 0, 6.283); pc.fill();
       }
-
-      // 3D Terracotta pot
-      const pot = pc.createLinearGradient(220, 0, 420, 0);
-      pot.addColorStop(0, "#e07a5f"); pot.addColorStop(0.45, "#b85538"); pot.addColorStop(1, "#6d2e1c");
-      pc.fillStyle = pot;
-      pc.beginPath(); pc.moveTo(222, 290); pc.lineTo(418, 290); pc.lineTo(390, 412); pc.lineTo(250, 412); pc.closePath(); pc.fill();
-      pc.fillStyle = "#c96649"; pc.beginPath(); pc.ellipse(320, 290, 108, 24, 0, 0, 6.283); pc.fill();
-      pc.fillStyle = "#3d2314"; pc.beginPath(); pc.ellipse(320, 290, 92, 16, 0, 0, 6.283); pc.fill();
     }
 
-    // --- Canvas 3: Realistic Cozy Rainy Room ---
-    const rc = document.getElementById("roomCanvas").getContext("2d");
-    const rainDrops = Array.from({ length: 48 }, () => ({ x: 90 + Math.random() * 460, y: Math.random() * 290, s: 5 + Math.random() * 6 }));
-    const bokeh = Array.from({ length: 16 }, () => ({ x: 110 + Math.random() * 420, y: 70 + Math.random() * 190, r: 10 + Math.random() * 22, c: Math.random() > 0.4 ? "rgba(255,214,130,0.22)" : "rgba(180,220,255,0.18)" }));
-    function drawRoom() {
-      rc.fillStyle = "#1c1824"; rc.fillRect(0, 0, 640, 480);
+    function openChest() {
+      if (state.solved.chest) { openModal("🧰 황동 상자", `<p>이미 <strong>은빛 서재 열쇠</strong>를 꺼냈어!</p>`); return; }
+      openModal("🧰 봉인된 황동 상자", `
+        <img class="modal-img" src="chest.png" alt="황동 상자" onerror="this.style.display='none'" />
+        <p style="font-size:0.86rem; color:var(--muted);">초대 기록관이 남긴 <strong>4자리 연도 암호</strong>를 입력해봐.</p>
+        <div class="dial-row">
+          <input class="dial" id="d0" maxlength="1" value="0" />
+          <input class="dial" id="d1" maxlength="1" value="0" />
+          <input class="dial" id="d2" maxlength="1" value="0" />
+          <input class="dial" id="d3" maxlength="1" value="0" />
+        </div>
+      `, `<button class="btn btn-gold" type="button" onclick="checkChest()">잠금 해제</button>`);
+    }
 
-      // Window sky
-      const sky = rc.createLinearGradient(0, 40, 0, 300);
-      if (room.time === "day") { sky.addColorStop(0, "#38bdf8"); sky.addColorStop(1, "#e0f2fe"); }
-      else if (room.time === "sunset") { sky.addColorStop(0, "#4c1d95"); sky.addColorStop(0.5, "#ec4899"); sky.addColorStop(1, "#fbbf24"); }
-      else { sky.addColorStop(0, "#050714"); sky.addColorStop(1, "#1e293b"); }
-      rc.fillStyle = sky; rc.fillRect(90, 40, 460, 250);
+    function checkChest() {
+      const code = ["d0","d1","d2","d3"].map(id => document.getElementById(id).value.trim()).join("");
+      if (code === "1427") {
+        state.solved.chest = true;
+        document.getElementById("hsChest").classList.add("solved");
+        addItem("🗝️ 은빛 서재 열쇠");
+        document.getElementById("mMsg").textContent = "철컥! 상자가 열리며 [은빛 서재 열쇠]를 얻었어!";
+        toast("🗝️ 은빛 서재 열쇠 획득!");
+      } else {
+        document.getElementById("mMsg").textContent = "열리지 않아. 위키에서 '대붕괴 사건' 연도를 찾아봐!";
+      }
+    }
 
-      // City bokeh lights
-      if (room.time !== "day") {
-        bokeh.forEach(b => { rc.fillStyle = b.c; rc.beginPath(); rc.arc(b.x, b.y, b.r, 0, 6.283); rc.fill(); });
+    function openShelf() {
+      if (state.solved.shelf) { openModal("📚 마법 책장", `<p>이미 <strong>진실의 룬</strong>을 획득했어!</p>`); return; }
+      openModal("📚 마법 책장 — 숨겨진 문장", `
+        <p style="font-size:0.88rem; color:var(--muted); margin-bottom:10px;">
+          책장 틈에 <strong>새벽의 서고</strong>의 진짜 수호 문장을 고르는 각인이 있어.
+        </p>
+        <div class="vial-row">
+          <button class="vial" type="button" onclick="pickEmblem('붉은 사자')">🦁 붉은 사자</button>
+          <button class="vial" type="button" onclick="pickEmblem('은하 올빼미')">🦉 은하 올빼미</button>
+          <button class="vial" type="button" onclick="pickEmblem('푸른 뱀')">🐍 푸른 뱀</button>
+        </div>
+      `);
+    }
+
+    function pickEmblem(name) {
+      if (name === "은하 올빼미") {
+        state.solved.shelf = true;
+        document.getElementById("hsShelf").classList.add("solved");
+        addItem("🔮 진실의 룬");
+        document.getElementById("mMsg").textContent = "책장이 울리며 [진실의 룬]이 떠올랐어!";
+        toast("🔮 진실의 룬 획득!");
+      } else {
+        document.getElementById("mMsg").textContent = "틀렸어! 위키에서 '새벽의 서고' 문서를 읽어봐.";
+      }
+    }
+
+    function openDoor() {
+      const done = state.solved.potion && state.solved.chest && state.solved.shelf;
+      if (!done) {
+        const left = 3 - Object.values(state.solved).filter(Boolean).length;
+        openModal("🚪 잠긴 참나무 정문", `<p>아직 <strong>${left}개의 봉인</strong>이 남아 있어. 위키 단서를 찾아 유물 3개를 모두 모아줘!</p>`);
+        return;
+      }
+      const sec = Math.floor((Date.now() - state.start) / 1000);
+      const rank = state.hints === 0 ? "S" : state.hints === 1 ? "A" : "B";
+      openModal("🎉 서재 탈출 성공!", `
+        <div class="parchment" style="text-align:center;">
+          <strong>별빛 인장 · 은빛 열쇠 · 진실의 룬</strong>이 맞물리며 참나무 문이 열렸다!<br/><br/>
+          소요 시간: <strong>${formatTime(sec)}</strong><br/>
+          사용한 힌트: <strong>${state.hints}회</strong><br/>
+          최종 랭크: <strong style="font-size:1.4rem;">${rank}</strong>
+        </div>
+      `, `<button class="btn btn-gold" type="button" onclick="location.reload()">다시 플레이</button>`);
+    }
+
+    function showHint() {
+      state.hints++;
+      if (!state.solved.potion) toast("힌트: 위키에서 '별의 잔향 의식' 검색!");
+      else if (!state.solved.chest) toast("힌트: 위키에서 '대붕괴 사건' 연도를 찾아봐!");
+      else if (!state.solved.shelf) toast("힌트: 위키에서 '새벽의 서고' 수호 문장 확인!");
+      else toast("힌트: 이제 잠긴 정문을 클릭해!");
+    }
+
+    // Wiki logic
+    function toggleWiki(open) {
+      document.getElementById("wikiDrawer").classList.toggle("open", open);
+      if (open) renderWiki();
+    }
+    function renderWiki() {
+      const cats = ["전체", ...new Set(WIKI.map(w => w.cat))];
+      document.getElementById("wikiCats").innerHTML = cats.map(c =>
+        `<button class="wiki-chip ${state.wikiCat===c?"active":""}" type="button" onclick="state.wikiCat='${c}'; state.wikiActive=null; renderWiki();">${c}</button>`
+      ).join("");
+
+      const body = document.getElementById("wikiBody");
+      if (state.wikiActive) {
+        const w = WIKI.find(x => x.id === state.wikiActive);
+        const formatted = w.body
+          .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+          .replace(/\[\[(.*?)\]\]/g, (_, name) => `<span class="wiki-link" onclick="jumpWiki('${name}')">${name}</span>`)
+          .replace(/\n/g, "<br/>");
+        body.innerHTML = `<button class="btn" style="margin-bottom:10px;" onclick="state.wikiActive=null; renderWiki();">← 목록</button>
+          <h3>${w.title}</h3><div class="wiki-cat">${w.cat}</div><div>${formatted}</div>`;
+        return;
       }
 
-      // Rain
-      if (room.rain) {
-        rc.strokeStyle = "rgba(215,235,255,0.45)"; rc.lineWidth = 2;
-        rainDrops.forEach(d => {
-          d.y += d.s; if (d.y > 286) { d.y = 44; d.x = 94 + Math.random() * 452; }
-          rc.beginPath(); rc.moveTo(d.x, d.y); rc.lineTo(d.x - 3, d.y + 18); rc.stroke();
-        });
-      }
-
-      // Window mullions
-      rc.strokeStyle = "#3f2e21"; rc.lineWidth = 14;
-      rc.strokeRect(90, 40, 460, 250);
-      rc.lineWidth = 8;
-      rc.beginPath(); rc.moveTo(320, 40); rc.lineTo(320, 290); rc.moveTo(90, 165); rc.lineTo(550, 165); rc.stroke();
-
-      // Desk
-      const desk = rc.createLinearGradient(0, 300, 0, 480);
-      desk.addColorStop(0, "#8c5a32"); desk.addColorStop(1, "#3b2313");
-      rc.fillStyle = desk; rc.fillRect(0, 300, 640, 180);
-
-      // Lamp glow
-      if (room.lamp) {
-        const lg = rc.createRadialGradient(210, 240, 12, 210, 290, 250);
-        lg.addColorStop(0, "rgba(255,220,125,0.52)"); lg.addColorStop(1, "rgba(255,220,125,0)");
-        rc.fillStyle = lg; rc.fillRect(0, 100, 640, 380);
-      }
-      // Lamp silhouette
-      rc.fillStyle = "#b45309"; rc.fillRect(194, 245, 8, 95);
-      rc.beginPath(); rc.moveTo(155, 255); rc.lineTo(240, 255); rc.lineTo(216, 200); rc.lineTo(178, 200); rc.closePath(); rc.fill();
-
-      // Coffee mug + steam
-      rc.fillStyle = "#f1f5f9"; rc.fillRect(310, 286, 48, 52);
-      rc.strokeStyle = "rgba(255,255,255,0.35)"; rc.lineWidth = 3;
-      [0, 14].forEach(ox => {
-        rc.beginPath(); rc.moveTo(326 + ox, 278);
-        rc.quadraticCurveTo(320 + ox + Math.sin(t * 0.06 + ox) * 8, 252, 332 + ox, 232); rc.stroke();
+      const q = document.getElementById("wikiSearch").value.trim().toLowerCase();
+      const filtered = WIKI.filter(w => {
+        if (state.wikiCat !== "전체" && w.cat !== state.wikiCat) return false;
+        if (!q) return true;
+        return (w.title + w.body + w.cat).toLowerCase().includes(q);
       });
-
-      // Books
-      rc.fillStyle = "#312e81"; rc.fillRect(420, 308, 120, 26);
-      rc.fillStyle = "#9f1239"; rc.fillRect(430, 284, 102, 24);
+      body.innerHTML = filtered.map(w =>
+        `<div class="wiki-card" onclick="state.wikiActive='${w.id}'; renderWiki();">
+          <div style="font-size:0.72rem; color:var(--gold);">${w.cat}</div>
+          <strong>${w.title}</strong>
+        </div>`
+      ).join("") || `<p style="color:var(--muted);">검색 결과가 없어.</p>`;
     }
+    function jumpWiki(title) {
+      const found = WIKI.find(w => w.title === title);
+      if (found) { state.wikiActive = found.id; renderWiki(); }
+    }
+    document.getElementById("wikiSearch").addEventListener("input", () => { state.wikiActive = null; renderWiki(); });
 
-    // --- Canvas 4: Realistic Translucent Cosmic Jelly Slime ---
-    const sc = document.getElementById("slimeCanvas").getContext("2d");
-    const stars = Array.from({ length: 34 }, () => ({ a: Math.random() * 6.28, r: Math.random() * 0.72, s: 1.4 + Math.random() * 2.8 }));
-    function drawSlime() {
-      const bg = sc.createRadialGradient(320, 220, 20, 320, 280, 460);
-      bg.addColorStop(0, "#1f2433"); bg.addColorStop(1, "#090b10");
-      sc.fillStyle = bg; sc.fillRect(0, 0, 640, 480);
+    // Timer
+    function formatTime(s) {
+      return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+    }
+    setInterval(() => {
+      document.getElementById("timerPill").textContent = formatTime(Math.floor((Date.now() - state.start) / 1000));
+    }, 1000);
 
-      slime.vel *= 0.88; slime.squash *= 0.84;
-      const lift = Math.abs(Math.sin(t * 0.07)) * (6 + slime.vel * 2.1);
-      const sx = 1 + Math.sin(t * 0.14) * 0.03 + slime.squash * 0.25;
-      const sy = 1 - Math.sin(t * 0.14) * 0.03 - slime.squash * 0.22;
-      const rx = 148 * slime.size * sx, ry = 104 * slime.size * sy;
-      const cx = 320, cy = 320 - lift - ry * 0.35;
-      const [c1, c2, c3] = FLAVORS[slime.flavor];
-
-      // Ground reflection shadow
-      sc.fillStyle = "rgba(0,0,0,0.45)";
-      sc.beginPath(); sc.ellipse(cx, 376, rx * 0.96, 26, 0, 0, 6.283); sc.fill();
-
-      // Translucent jelly refraction gradient
-      const jg = sc.createRadialGradient(cx - rx * 0.32, cy - ry * 0.36, 12, cx, cy, rx * 1.15);
-      jg.addColorStop(0, "rgba(255,255,255,0.92)");
-      jg.addColorStop(0.22, c1);
-      jg.addColorStop(0.62, c2);
-      jg.addColorStop(1, c3);
-      sc.fillStyle = jg;
-      sc.beginPath();
-      sc.moveTo(cx - rx, cy + ry * 0.35);
-      sc.bezierCurveTo(cx - rx * 1.05, cy - ry * 1.08, cx + rx * 1.05, cy - ry * 1.08, cx + rx, cy + ry * 0.35);
-      sc.quadraticCurveTo(cx, cy + ry * 0.92, cx - rx, cy + ry * 0.35);
-      sc.fill();
-
-      // Suspended glittering stardust
-      stars.forEach(st => {
-        const px = cx + Math.cos(st.a + t * 0.01) * rx * st.r;
-        const py = cy + Math.sin(st.a + t * 0.008) * ry * st.r * 0.7;
-        sc.fillStyle = `rgba(255,255,255,${0.45 + 0.45 * Math.sin(t * 0.1 + st.a * 5)})`;
-        sc.beginPath(); sc.arc(px, py, st.s, 0, 6.283); sc.fill();
+    // Floating dust motes canvas
+    const dc = document.getElementById("dustCanvas"), dctx = dc.getContext("2d");
+    const motes = Array.from({ length: 42 }, () => ({
+      x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.2,
+      vx: (Math.random() - 0.5) * 0.0005, vy: -0.0004 - Math.random() * 0.0006, a: 0.25 + Math.random() * 0.55
+    }));
+    function drawDust() {
+      dc.width = dc.clientWidth; dc.height = dc.clientHeight;
+      dctx.clearRect(0, 0, dc.width, dc.height);
+      motes.forEach(m => {
+        m.x += m.vx; m.y += m.vy;
+        if (m.y < -0.05) { m.y = 1.05; m.x = Math.random(); }
+        dctx.fillStyle = `rgba(243, 207, 135, ${m.a})`;
+        dctx.beginPath(); dctx.arc(m.x * dc.width, m.y * dc.height, m.r, 0, Math.PI * 2); dctx.fill();
       });
-
-      // Sharp studio specular highlight
-      sc.fillStyle = "rgba(255,255,255,0.52)";
-      sc.beginPath(); sc.ellipse(cx - rx * 0.34, cy - ry * 0.4, rx * 0.24, ry * 0.14, -0.45, 0, 6.283); sc.fill();
-      sc.fillStyle = "rgba(255,255,255,0.38)";
-      sc.beginPath(); sc.arc(cx + rx * 0.38, cy - ry * 0.2, 8, 0, 6.283); sc.fill();
+      requestAnimationFrame(drawDust);
     }
-
-    function loop() {
-      t++;
-      drawCat(); drawPlant(); drawRoom(); drawSlime();
-      requestAnimationFrame(loop);
-    }
-    renderStats(); loop();
+    drawDust();
   </script>
 </body>
 </html>
